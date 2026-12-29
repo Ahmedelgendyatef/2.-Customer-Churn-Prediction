@@ -98,3 +98,6 @@ Customer_Churn_Prediction/
 - Zakaria Yehia Zekry
 
 For more details, see [CONTRIBUTIONS.md](CONTRIBUTIONS.md).
+## GitHub Repository
+
+[View Project on GitHub](https://github.com/Ahmedelgendyatef/2.-Customer-Churn-Prediction)
