@@ -2,6 +2,12 @@
 import streamlit as st
 import pandas as pd
 import joblib
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+
+model = joblib.load(BASE_DIR / "model" / "churn_model.pkl")
+feature_columns = joblib.load(BASE_DIR / "model" / "feature_columns.pkl")
 
 st.set_page_config(
     page_title="Customer Churn Prediction",
@@ -9,13 +15,12 @@ st.set_page_config(
     layout="wide"
 )
 
-model = joblib.load("model/churn_model.pkl")
-feature_columns = joblib.load("model/feature_columns.pkl")
-
 st.title("Customer Churn Prediction")
-st.write("Predict whether a customer is likely to leave the company.")
+st.write("Predict whether a customer is likely to leave the telecom company.")
 
-st.subheader("Customer Information")
+st.divider()
+
+st.subheader("Enter Customer Information")
 
 with st.form("customer_form"):
 
@@ -26,46 +31,19 @@ with st.form("customer_form"):
         senior = st.selectbox("Senior Citizen", [0, 1])
         partner = st.selectbox("Partner", ["Yes", "No"])
         dependents = st.selectbox("Dependents", ["Yes", "No"])
-        tenure = st.number_input("Tenure (Months)", 0, 72, 12)
+        tenure = st.slider("Tenure (Months)", 0, 72, 12)
         phone = st.selectbox("Phone Service", ["Yes", "No"])
-        multiple = st.selectbox(
-            "Multiple Lines",
-            ["No", "Yes", "No phone service"]
-        )
-        internet = st.selectbox(
-            "Internet Service",
-            ["DSL", "Fiber optic", "No"]
-        )
-        security = st.selectbox(
-            "Online Security",
-            ["Yes", "No", "No internet service"]
-        )
-        backup = st.selectbox(
-            "Online Backup",
-            ["Yes", "No", "No internet service"]
-        )
+        multiple = st.selectbox("Multiple Lines", ["No", "Yes", "No phone service"])
+        internet = st.selectbox("Internet Service", ["DSL", "Fiber optic", "No"])
+        security = st.selectbox("Online Security", ["Yes", "No", "No internet service"])
+        backup = st.selectbox("Online Backup", ["Yes", "No", "No internet service"])
 
     with col2:
-        protection = st.selectbox(
-            "Device Protection",
-            ["Yes", "No", "No internet service"]
-        )
-        support = st.selectbox(
-            "Tech Support",
-            ["Yes", "No", "No internet service"]
-        )
-        tv = st.selectbox(
-            "Streaming TV",
-            ["Yes", "No", "No internet service"]
-        )
-        movies = st.selectbox(
-            "Streaming Movies",
-            ["Yes", "No", "No internet service"]
-        )
-        contract = st.selectbox(
-            "Contract",
-            ["Month-to-month", "One year", "Two year"]
-        )
+        device = st.selectbox("Device Protection", ["Yes", "No", "No internet service"])
+        tech = st.selectbox("Tech Support", ["Yes", "No", "No internet service"])
+        tv = st.selectbox("Streaming TV", ["Yes", "No", "No internet service"])
+        movies = st.selectbox("Streaming Movies", ["Yes", "No", "No internet service"])
+        contract = st.selectbox("Contract", ["Month-to-month", "One year", "Two year"])
         paperless = st.selectbox("Paperless Billing", ["Yes", "No"])
         payment = st.selectbox(
             "Payment Method",
@@ -76,20 +54,12 @@ with st.form("customer_form"):
                 "Credit card (automatic)"
             ]
         )
-        monthly = st.number_input(
-            "Monthly Charges",
-            min_value=0.0,
-            value=70.0
-        )
-        total = st.number_input(
-            "Total Charges",
-            min_value=0.0,
-            value=840.0
-        )
+        monthly = st.number_input("Monthly Charges", min_value=0.0, max_value=200.0, value=70.0)
+        total = st.number_input("Total Charges", min_value=0.0, max_value=10000.0, value=500.0)
 
-    submitted = st.form_submit_button("Predict Churn")
+    submit = st.form_submit_button("Predict Customer Churn")
 
-if submitted:
+if submit:
 
     customer = pd.DataFrame([{
         "gender": gender,
@@ -102,8 +72,8 @@ if submitted:
         "InternetService": internet,
         "OnlineSecurity": security,
         "OnlineBackup": backup,
-        "DeviceProtection": protection,
-        "TechSupport": support,
+        "DeviceProtection": device,
+        "TechSupport": tech,
         "StreamingTV": tv,
         "StreamingMovies": movies,
         "Contract": contract,
@@ -113,21 +83,28 @@ if submitted:
         "TotalCharges": total
     }])
 
-    customer_encoded = pd.get_dummies(customer, dtype=int)
+    customer_encoded = pd.get_dummies(customer)
     customer_encoded = customer_encoded.reindex(
         columns=feature_columns,
         fill_value=0
     )
 
     prediction = model.predict(customer_encoded)[0]
-    probability = model.predict_proba(customer_encoded)[0][1]
 
+    st.divider()
     st.subheader("Prediction Result")
+
+    if hasattr(model, "predict_proba"):
+        probabilities = model.predict_proba(customer_encoded)[0]
+        churn_probability = probabilities[list(model.classes_).index(1)]
+
+        st.metric("Churn Probability", f"{churn_probability * 100:.2f}%")
+        st.progress(float(churn_probability))
 
     if prediction == 1:
         st.error("This customer is likely to leave the company.")
     else:
         st.success("This customer is likely to stay with the company.")
 
-    st.metric("Churn Probability", f"{probability * 100:.2f}%")
-    st.progress(float(probability))
+st.divider()
+st.caption("Customer Churn Prediction | Machine Learning Project")
