@@ -51,7 +51,7 @@ The dataset contains customer demographic information, subscribed services, cont
 
 The deployed application will be available here:
 
-[Streamlit App](http://localhost:8501/)
+[Streamlit App](https://2-customer-churn-prediction-akpaatze7txmabw7l5yxg5.streamlit.app/)
 
 ## Run the Project Locally
 
